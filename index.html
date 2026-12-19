@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Meriaikataulu – Suomen satamien matkustaja-alusten arvioidut saapumis- ja lähtöajat. Tietolähde: Fintraffic / Digitraffic, lisenssi CC 4.0 BY.">
 <meta name="referrer" content="no-referrer">
-<title>Meriaikataulu v2.2</title>
+<title>Meriaikataulu v2.3</title>
 <style>
 /* v2: Ulkoiset Google Fonts -lataukset poistettu (tietosuoja, IP-osoitteen siirto
    kolmanteen maahan). Barlow käytetään vain, jos se on asennettu paikallisesti
@@ -198,7 +198,7 @@ dialog#legal-dlg::backdrop{background:rgba(0,0,0,.6)}
 
 <div id="topbar">
   <span class="anchor" aria-hidden="true">⚓</span>
-  <h1>Meriaikataulu<small>v2.2</small></h1>
+  <h1>Meriaikataulu<small>v2.3</small></h1>
   <span class="sub">Arvioidut ja toteutuneet saapumis- ja lähtöajat, linjaliikenne</span>
   <div class="right">
     <span id="timestamp">Ladataan…</span>
@@ -305,7 +305,7 @@ dialog#legal-dlg::backdrop{background:rgba(0,0,0,.6)}
       <li>Selain hakee tiedot suoraan Fintrafficin palvelimelta. Tällöin Fintraffic käsittelee pyynnön lokitietoja, kuten käyttäjän IP-osoitteen, oman <a href="https://www.digitraffic.fi/en/privacy-policy" target="_blank" rel="noopener noreferrer">tietosuojaselosteensa</a> mukaisesti.</li>
       <li>Ulkoisia fontteja tai muita kolmansien osapuolten resursseja ei ladata.</li>
     </ul>
-    <p class="ver">Meriaikataulu v2.2</p>
+    <p class="ver">Meriaikataulu v2.3</p>
   </div>
 </dialog>
 
@@ -324,7 +324,7 @@ const CAPACITY={
   "SUPERFAST IX":550,"FINBO CARGO":366,"SAMPO":104,"ARKTIS":106,
 };
 
-const APP_VERSION='2.2';
+const APP_VERSION='2.3';
 const WINDOW_H=12, REFRESH_MS=600_000;
 const DUE_MIN=15, FUTURE_TOL_MIN=5, MAX_EARLY_H=6;  // v2.2 validointirajat
 let refreshTimer=null, _nextArr=null, _nextDep=null;
@@ -386,15 +386,17 @@ function renderRows(id,rows,nextIdx){
   const vis=Math.max(1,Math.floor(el.clientHeight/rowH));
   const n=rows.length;
 
-  // Jos dataa on vähemmän kuin näytettäviä rivejä, ei kierrätystä
-  const useScroll = n > 0 && !rows[0].empty && n >= vis;
-  const offset = useScroll ? ((nextIdx-Math.floor(vis/2))%n+n)%n : 0;
+  // v2.3: EI kiertoa (ennen lista kiertyi ympäri ja vanhimmat lähteneet
+  // ilmestyivät alariveille). Näytetään yhtenäinen aikajärjestyksessä oleva
+  // ikkuna: seuraava alus keskellä, ikkuna rajataan listan alkuun/loppuun.
+  const useScroll = n > 0 && !rows[0].empty && n > vis;
+  const offset = useScroll ? Math.min(Math.max(0,nextIdx-Math.floor(vis/2)), n-vis) : 0;
   const emptyRow=`<div class="row empty-row" style="height:${rowH}px">${EMPTY_CELLS}</div>`;
 
   let html='';
   for(let i=0;i<vis;i++){
-    if(!useScroll && i>=n){ html+=emptyRow; continue; }
-    const di=useScroll?(offset+i)%n:i;
+    const di=offset+i;
+    if(di>=n){ html+=emptyRow; continue; }
     const r=rows[di],isN=di===nextIdx;
     if(r.empty){ html+=emptyRow; continue; }
     let cls='row';
@@ -467,6 +469,14 @@ async function fetchData(){
     }catch(_){continue}}
 
   arr.sort((a,b)=>a.dt-b.dt);dep.sort((a,b)=>a.dt-b.dt);
+  // v2.3: päällekkäiset satamakäynnit (sama alus, aika ja reitti eri portCallId:llä)
+  // yhdistetään; säilytetään rivi, jolla on toteuma tai matkustajamäärä.
+  const dedupe=list=>{const m=new Map();
+    for(const x of list){const k=`${String(x.name).toUpperCase()}|${+x.dt}|${x.from}|${x.to}`;
+      const o=m.get(k);
+      if(!o||(!o.actual&&x.actual)||(!o.rawPax&&x.rawPax))m.set(k,x)}
+    return[...m.values()].sort((a,b)=>a.dt-b.dt)};
+  const arrU=dedupe(arr),depU=dedupe(dep);arr.length=0;arr.push(...arrU);dep.length=0;dep.push(...depU);
   const pad=r=>r.length>0?r:Array(8).fill({name:'—',from:'—',to:'—',berth:'—',pax:'—',rawPax:0,time:'—',empty:true});
   // v2 korjaus: jos kaikki ajat ovat menneet, korostetaan viimeinen (ei ensimmäistä)
   // seuraava = ensimmäinen, jolla ei toteumaa ja aika ei ole mennyt
