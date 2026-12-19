@@ -3,9 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Meriaikataulu</title>
+<meta name="description" content="Meriaikataulu – Suomen satamien matkustaja-alusten arvioidut saapumis- ja lähtöajat. Tietolähde: Fintraffic / Digitraffic, lisenssi CC 4.0 BY.">
+<meta name="referrer" content="no-referrer">
+<title>Meriaikataulu v2.2</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@500;700&display=swap');
+/* v2: Ulkoiset Google Fonts -lataukset poistettu (tietosuoja, IP-osoitteen siirto
+   kolmanteen maahan). Barlow käytetään vain, jos se on asennettu paikallisesti
+   tai itse isännöity; muuten järjestelmäfontit. */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
 :root{
@@ -13,56 +17,64 @@
   --bg-col:#0d1e30;--blue:#7eb8f7;--green:#4dd88a;--amber:#ffe066;
   --muted:#5a8ab8;--dim:#2a4a6a;--border:#1e3a5f;--bl:#142338;
   --white:#ffffff;--light:#d0e4f8;
+  --f-body:'Barlow','Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  --f-cond:'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif-condensed,var(--f-body);
+  --w-time:178px;--w-pax:110px;
 }
 
 html,body{height:100%;background:var(--bg);color:var(--white);
-  font-family:'Barlow',sans-serif;font-size:16px;overflow:hidden}
+  font-family:var(--f-body);font-size:16px;overflow:hidden}
+body{display:flex;flex-direction:column}
 
 #topbar{display:flex;align-items:center;gap:12px;background:var(--bg-hdr);
-  padding:8px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+  padding:8px 16px;border-bottom:1px solid var(--border);flex-shrink:0;min-height:48px}
 #topbar .anchor{font-size:20px}
-#topbar h1{font-family:'Barlow Condensed',sans-serif;
+#topbar h1{font-family:var(--f-cond);
   font-size:clamp(15px,2vw,24px);font-weight:700;letter-spacing:1px;text-transform:uppercase}
+#topbar h1 small{font-size:.55em;color:var(--muted);letter-spacing:.5px;margin-left:4px}
 #topbar .sub{font-size:clamp(10px,1vw,13px);color:var(--muted)}
 #topbar .right{margin-left:auto;display:flex;align-items:center;gap:10px}
 #timestamp{font-size:clamp(10px,1vw,13px);color:var(--blue)}
 #refresh-btn{background:#162d50;color:var(--blue);border:1px solid var(--border);
-  border-radius:6px;padding:5px 14px;font-family:'Barlow',sans-serif;
+  border-radius:6px;padding:5px 14px;font-family:var(--f-body);
   font-size:clamp(11px,1vw,13px);cursor:pointer;white-space:nowrap}
 #refresh-btn:hover{background:var(--border)}
 
 #tabs{display:none;flex-shrink:0;background:var(--bg-hdr);
   border-bottom:1px solid var(--border)}
 .tab{flex:1;padding:10px;text-align:center;cursor:pointer;
-  font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;
+  font-family:var(--f-cond);font-size:15px;font-weight:700;
   letter-spacing:1px;text-transform:uppercase;color:var(--muted);
   border-bottom:3px solid transparent;transition:color .15s,border-color .15s}
 .tab.active-arr{color:var(--green);border-color:var(--green)}
 .tab.active-dep{color:var(--blue);border-color:var(--blue)}
 
-#main{display:flex;overflow:hidden;height:calc(100vh - 48px - 38px)}
+#main{display:flex;overflow:hidden;flex:1 1 auto;min-height:0}
 
 .panel{flex:1;display:flex;flex-direction:column;
-  border-right:1px solid var(--border);overflow:hidden;min-width:0}
+  border-right:1px solid var(--border);overflow:hidden;min-width:0;min-height:0}
 .panel:last-child{border-right:none}
 
 .panel-title{display:flex;align-items:center;gap:8px;
   padding:7px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
 .panel-title.arr{background:#0f2a18}
 .panel-title.dep{background:#0f1e35}
-.panel-title span{font-family:'Barlow Condensed',sans-serif;
+.panel-title span{font-family:var(--f-cond);
   font-size:clamp(13px,1.4vw,17px);font-weight:700;letter-spacing:2px;text-transform:uppercase}
 .panel-title.arr span{color:var(--green)}
 .panel-title.dep span{color:var(--blue)}
 
-.col-hdr,.row{display:grid;grid-template-columns:4px 1fr 1.2fr 0.9fr 80px auto;align-items:center}
+/* v2 SARAKEJÄRJESTYS: palkki | Alus | Aika | Reitti | Laituri | Matkustajia
+   Aikasarake kiinteän levyinen, jotta rivit (erilliset gridit) linjautuvat. */
+.col-hdr,.row{display:grid;
+  grid-template-columns:4px minmax(0,1fr) var(--w-time) minmax(0,1.2fr) minmax(0,.9fr) var(--w-pax);
+  align-items:center}
 .col-hdr{background:var(--bg-col);border-bottom:1px solid var(--bl);flex-shrink:0}
 .ch{padding:5px 6px;font-size:clamp(9px,0.8vw,11px);font-weight:700;
-  color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
-.ch.time-hdr{text-align:right;padding-right:16px;min-width:105px}
-.ch.pax-hdr{text-align:right;padding-right:6px}
+  color:var(--muted);letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
+.ch.pax-hdr{text-align:right;padding-right:10px}
 
-.rows{flex:1;overflow:hidden}
+.rows{flex:1;overflow:hidden;min-height:0}
 .row{border-bottom:1px solid var(--bl)}
 .row.alt{background:var(--bg-alt)}
 .row.next{background:#d6eaff}
@@ -72,18 +84,33 @@ html,body{height:100%;background:var(--bg);color:var(--white);
 .cell{padding:0 6px;font-size:clamp(12px,1vw,15px);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1}
 .cell-name{font-weight:700;color:var(--white);font-size:clamp(13px,1.1vw,16px)}
+.cell-time{color:var(--blue);font-weight:700;font-size:clamp(13px,1.1vw,16px);
+  font-family:var(--f-cond);letter-spacing:.5px;font-variant-numeric:tabular-nums}
 .cell-route{color:var(--light);font-size:clamp(11px,.95vw,14px);
   display:flex;align-items:center;gap:3px}
 .cell-route .from{color:var(--light)}
 .cell-route .arrow{color:var(--muted);font-size:.85em}
 .cell-route .to{color:var(--blue);font-weight:600}
 .cell-berth{color:var(--muted)}
-.cell-time{color:var(--blue);font-weight:700;font-size:clamp(13px,1.1vw,16px);
-  text-align:right;padding-right:16px;min-width:105px;
-  font-family:'Barlow Condensed',sans-serif;letter-spacing:.5px}
 .cell-pax{color:var(--green);font-size:clamp(11px,.9vw,14px);text-align:right;
-  padding-right:6px;white-space:nowrap;font-family:'Barlow Condensed',sans-serif;font-weight:600}
+  margin-right:6px;white-space:nowrap;font-family:var(--f-cond);font-weight:600;justify-self:end}
 .cell.empty{color:var(--dim)}
+/* v2.1: toteutunut (ATA/ATD) vs. arvio (ETA/ETD) */
+.cell-time{display:flex;align-items:center;gap:5px}
+.cell-time .tg{font-family:var(--f-body);font-size:9px;font-weight:700;letter-spacing:.5px;
+  padding:2px 4px;border-radius:3px;line-height:1;flex-shrink:0}
+.cell-time .tg.est{color:var(--muted);border:1px solid var(--dim)}
+.cell-time .tg.act{color:#0a2540;background:var(--green)}
+.cell-time.is-act .tv{color:var(--green)}
+.cell-time .dl{font-family:var(--f-body);font-size:10px;font-weight:600;flex-shrink:0}
+.cell-time .dl.late{color:#f0a060}.cell-time .dl.early{color:var(--green)}
+.row.next .cell-time .tg.est{color:#2a5a8c;border-color:#7aa6d6}
+.row.next .cell-time.is-act .tv{color:#1a6a3a}
+.row.next .cell-time .dl.late{color:#a04a10}
+.cell-time.is-due .tv{color:var(--amber)}
+.cell-time .tg.due{color:#2a1a00;background:var(--amber)}
+.row.next .cell-time.is-due .tv{color:#8a5a00}
+.ovr{font-weight:700}
 
 .row.next .cell-name{color:#0a2540;font-size:clamp(14px,1.3vw,18px)}
 .row.next .cell-route .from{color:#1a3a5c}
@@ -95,68 +122,93 @@ html,body{height:100%;background:var(--bg);color:var(--white);
 
 #ticker{height:38px;background:var(--bg-dark);border-top:1px solid var(--border);
   display:flex;align-items:center;flex-shrink:0;padding:0 16px;overflow:hidden}
-#disclaimer{font-size:clamp(9px,0.75vw,11px);color:var(--dim);white-space:nowrap;
+#disclaimer{font-size:clamp(9px,0.75vw,11px);color:var(--muted);white-space:nowrap;
   flex-shrink:0;margin-left:auto;padding-left:16px;font-style:italic}
-#ticker-clock{font-family:'Barlow Condensed',sans-serif;font-size:clamp(15px,1.5vw,20px);
-  font-weight:700;color:var(--white);letter-spacing:2px;min-width:80px;flex-shrink:0}
+#ticker-clock{font-family:var(--f-cond);font-size:clamp(15px,1.5vw,20px);
+  font-weight:700;color:var(--white);letter-spacing:2px;min-width:80px;flex-shrink:0;
+  font-variant-numeric:tabular-nums}
 .tsep{width:1px;height:18px;background:var(--border);margin:0 14px;flex-shrink:0}
 .titem{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
 .tlbl{font-size:clamp(9px,0.8vw,11px);color:var(--muted);text-transform:uppercase;
   letter-spacing:.5px;white-space:nowrap;flex-shrink:0}
 .tname{font-size:clamp(12px,1vw,15px);font-weight:700;color:var(--white);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tcd{font-family:'Barlow Condensed',sans-serif;font-size:clamp(13px,1.2vw,17px);
+.tcd{font-family:var(--f-cond);font-size:clamp(13px,1.2vw,17px);
   font-weight:700;white-space:nowrap;flex-shrink:0;margin-left:4px}
 .tcd.soon{color:var(--amber)}.tcd.later{color:var(--blue)}.tcd.past{color:var(--muted)}
 
-.error-msg{grid-column:2/7;padding:10px 6px;color:#f07070;font-size:clamp(11px,.9vw,13px)}
+/* v2 OIKEUDELLINEN ALATUNNISTE — aina näkyvissä (CC BY 4.0 -lähdemerkintä) */
+#legal{flex-shrink:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:4px 16px;background:#060d18;border-top:1px solid var(--border);
+  font-size:11px;line-height:1.35;color:var(--muted)}
+#legal a{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+#legal .sep{color:var(--dim)}
+#legal .copy{margin-left:auto;white-space:nowrap}
+#legal button{background:none;border:none;color:var(--blue);font:inherit;
+  text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:0}
 
+dialog#legal-dlg{max-width:680px;width:calc(100% - 32px);max-height:calc(100% - 32px);
+  margin:auto;background:#0b1728;color:var(--light);border:1px solid var(--border);
+  border-radius:8px;padding:0;overflow:auto}
+dialog#legal-dlg::backdrop{background:rgba(0,0,0,.6)}
+.dlg-in{padding:20px 24px;font-size:14px;line-height:1.55}
+.dlg-in h2{font-family:var(--f-cond);font-size:20px;letter-spacing:1px;
+  text-transform:uppercase;color:var(--white);margin-bottom:12px}
+.dlg-in h3{font-size:13px;text-transform:uppercase;letter-spacing:.5px;
+  color:var(--blue);margin:16px 0 4px}
+.dlg-in p,.dlg-in li{margin-bottom:6px}
+.dlg-in ul{padding-left:18px}
+.dlg-in a{color:var(--blue)}
+.dlg-in .ver{color:var(--muted);font-size:12px;margin-top:16px}
+.dlg-close{float:right;background:#162d50;color:var(--blue);border:1px solid var(--border);
+  border-radius:6px;padding:4px 12px;cursor:pointer;font:inherit}
+
+.error-msg{grid-column:2/-1;padding:10px 6px;color:#f07070;font-size:clamp(11px,.9vw,13px)}
+
+/* ── 601–900 px: paneelit päällekkäin, laituri piiloon ── */
 @media(max-width:900px){
-  html,body{overflow:auto}
-  #main{flex-direction:column;height:auto;overflow:visible}
-  .panel{flex:none;border-right:none;border-bottom:1px solid var(--border)}
+  #main{flex-direction:column}
+  .panel{flex:1 1 0;border-right:none;border-bottom:1px solid var(--border)}
   .panel:last-child{border-bottom:none}
   #ticker{display:none}
-  #main{height:calc(100vh - 48px)}
   #disclaimer{display:none}
-}
-@media(max-width:900px){
-  .col-hdr,.row{grid-template-columns:4px 1fr 1.2fr 80px auto}
+  .col-hdr,.row{grid-template-columns:4px minmax(0,1fr) var(--w-time) minmax(0,1.2fr) var(--w-pax)}
   .col-hdr .ch-berth,.row .cell-berth{display:none}
 }
+/* ── ≤600 px: välilehdet, vain Alus | Aika | Reitti ── */
 @media(max-width:600px){
-  html,body{overflow:hidden}
+  :root{--w-time:122px}
+  .cell-time .dl{display:none}
   #topbar .sub{display:none}
   #tabs{display:flex}
-  #main{height:calc(100vh - 88px - 44px)}
   #ticker{display:flex;height:44px}
-  .panel{flex:none;width:100%;height:100%}
+  .panel{flex:1 1 auto;width:100%}
   #panel-arr,#panel-dep{display:none}
   #panel-arr.active,#panel-dep.active{display:flex}
-  .col-hdr,.row{grid-template-columns:4px 1fr 1.2fr auto}
+  .col-hdr,.row{grid-template-columns:4px minmax(0,1fr) var(--w-time) minmax(0,1.2fr)}
   .col-hdr .ch-berth,.row .cell-berth,
   .col-hdr .ch-pax,.row .cell-pax{display:none}
-  .cell-time{min-width:80px;padding-right:10px}
-  .ch.time-hdr{min-width:80px;padding-right:10px}
   .tsep:last-of-type,.titem:last-of-type{display:none}
+  #legal{font-size:10px;padding:4px 10px}
+  #legal .copy{margin-left:0}
 }
 </style>
 </head>
 <body>
 
 <div id="topbar">
-  <span class="anchor">⚓</span>
-  <h1>Meriaikataulu</h1>
-  <span class="sub">Arvioidut saapumis- ja lähtöajat linjaliikenne</span>
+  <span class="anchor" aria-hidden="true">⚓</span>
+  <h1>Meriaikataulu<small>v2.2</small></h1>
+  <span class="sub">Arvioidut ja toteutuneet saapumis- ja lähtöajat, linjaliikenne</span>
   <div class="right">
     <span id="timestamp">Ladataan…</span>
     <button id="refresh-btn" onclick="fetchData()">Päivitä</button>
   </div>
 </div>
 
-<div id="tabs">
-  <div class="tab active-arr" id="tab-arr" onclick="showTab('arr')">▼ Saapuvat</div>
-  <div class="tab" id="tab-dep" onclick="showTab('dep')">▶ Lähtevät</div>
+<div id="tabs" role="tablist">
+  <div class="tab active-arr" id="tab-arr" role="tab" onclick="showTab('arr')">▼ Saapuvat</div>
+  <div class="tab" id="tab-dep" role="tab" onclick="showTab('dep')">▶ Lähtevät</div>
 </div>
 
 <div id="main">
@@ -165,10 +217,10 @@ html,body{height:100%;background:var(--bg);color:var(--white);
     <div class="col-hdr">
       <div></div>
       <div class="ch">Alus</div>
+      <div class="ch" title="ATA = toteutunut saapumisaika, ETA = arvioitu saapumisaika">ATA / ETA</div>
       <div class="ch">Reitti</div>
       <div class="ch ch-berth">Laituri</div>
       <div class="ch ch-pax pax-hdr">Matkustajia</div>
-      <div class="ch time-hdr">ETA</div>
     </div>
     <div class="rows" id="rows-arr"></div>
   </div>
@@ -178,10 +230,10 @@ html,body{height:100%;background:var(--bg);color:var(--white);
     <div class="col-hdr">
       <div></div>
       <div class="ch">Alus</div>
+      <div class="ch" title="ATD = toteutunut lähtöaika, ETD = arvioitu lähtöaika">ATD / ETD</div>
       <div class="ch">Reitti</div>
       <div class="ch ch-berth">Laituri</div>
       <div class="ch ch-pax pax-hdr">Matkustajia</div>
-      <div class="ch time-hdr">ETD</div>
     </div>
     <div class="rows" id="rows-dep"></div>
   </div>
@@ -201,13 +253,67 @@ html,body{height:100%;background:var(--bg);color:var(--white);
     <span class="tname" id="ticker-dep-name">—</span>
     <span class="tcd" id="ticker-dep-cd"></span>
   </div>
-  <span id="disclaimer">Ajat ovat arvioita. Tarkista viimeisimmät tiedot varustamolta.</span>
+  <span id="disclaimer">ETA/ETD ovat arvioita. Tarkista viimeisimmät tiedot varustamolta.</span>
 </div>
+
+<!-- v2: Lähdemerkintä Fintrafficin käyttöehtojen mukaisesti (CC 4.0 BY) -->
+<footer id="legal">
+  <span>Liikennetietojen lähde:
+    <a href="https://www.digitraffic.fi/" target="_blank" rel="noopener noreferrer">Fintraffic / Digitraffic</a>,
+    lisenssi <a href="https://creativecommons.org/licenses/by/4.0/deed.fi" target="_blank" rel="noopener noreferrer">CC 4.0 BY</a>.
+    Tietoja on suodatettu ja muokattu.</span>
+  <span class="sep">|</span>
+  <button type="button" onclick="document.getElementById('legal-dlg').showModal()">Käyttöehdot ja tietosuoja</button>
+  <span class="copy"><b style="color:var(--green)">ATA/ATD</b> = toteutunut · ETA/ETD = arvio · <b style="color:var(--amber)">?</b> = ohitettu, ei toteumaa · Vapaasti käytettävissä</span>
+</footer>
+
+<dialog id="legal-dlg" aria-labelledby="legal-h">
+  <div class="dlg-in">
+    <button class="dlg-close" type="button" onclick="this.closest('dialog').close()">Sulje</button>
+    <h2 id="legal-h">Oikeudelliset tiedot</h2>
+
+    <h3>Käyttöoikeus</h3>
+    <p>Sovellus on vapaasti käytettävissä, kopioitavissa, muokattavissa ja levitettävissä. Sovelluksen näyttämiin liikennetietoihin sovelletaan tietolähteen määrittämää lisenssiä (CC BY 4.0). Lähdemerkintä „Fintraffic / Digitraffic, lisenssi CC 4.0 BY“ linkkeineen on säilytettävä kaikissa kopioissa ja muokatuissa versioissa.</p>
+
+    <h3>Tietolähde ja lisenssi</h3>
+    <p>Satamakäyntitiedot (aluksen nimi, lähtö- ja määräsatama, laituri, arvioidut ajat ETA/ETD, toteutuneet ajat ATA/ATD ja ilmoitetut matkustajamäärät) haetaan reaaliaikaisesti Fintrafficin Digitraffic-palvelun meriliikenteen rajapinnasta
+      (<code>meri.digitraffic.fi/api/port-call/v1/port-calls</code>), joka välittää Portnet-järjestelmän satamakäyntitietoja.</p>
+    <p>Lähde: <a href="https://www.digitraffic.fi/" target="_blank" rel="noopener noreferrer">Fintraffic / Digitraffic</a>,
+      lisenssi <a href="https://creativecommons.org/licenses/by/4.0/deed.fi" target="_blank" rel="noopener noreferrer">Creative Commons Nimeä 4.0 Kansainvälinen (CC BY 4.0)</a>.
+      Käyttöehdot: <a href="https://www.digitraffic.fi/en/terms-of-service/" target="_blank" rel="noopener noreferrer">digitraffic.fi – Terms of service</a>.</p>
+    <p><strong>Tehdyt muutokset (CC BY 4.0, kohta 3(a)(1)(B)):</strong> aineistosta on valittu vain Suomen satamiin liittyvät matkustaja-alusten käynnit ±12 tunnin aikaikkunassa, ajat on muunnettu selaimen paikalliseen aikavyöhykkeeseen, toteutunut aika näytetään arvion sijaan silloin kun se on saatavilla, arvion ja toteuman ero on laskettu minuutteina ja matkustajamäärän rinnalle on laskettu arvioitu täyttöaste.</p>
+    <p>Fintraffic ei ole tuottanut, tarkastanut eikä hyväksynyt tätä sovellusta, eikä sovellus ole Fintrafficin, satamien tai varustamoiden virallinen palvelu.</p>
+
+    <h3>Tietojen tarkistukset</h3>
+    <ul>
+      <li>Toteutunutta aikaa (ATA/ATD) ei näytetä, jos se on tulevaisuudessa tai yli 6 tuntia ennen arviota. Tällöin näytetään arvio.</li>
+      <li>Keltainen „ETA?“/„ETD?“ tarkoittaa, että arvioitu aika on ohitettu yli 15 minuuttia sitten, eikä toteumaa ole ilmoitettu.</li>
+      <li>⚠ matkustajamäärän perässä tarkoittaa, että ilmoitettu määrä ylittää sovelluksen kapasiteettiarvon.</li>
+    </ul>
+    <h3>Täyttöaste</h3>
+    <p>Täyttöasteprosentti on sovelluksen tekijän laskema arvio. Alusten matkustajakapasiteetit perustuvat julkisiin tietoihin, eivätkä ne ole peräisin Digitrafficista. Luvut voivat poiketa aluksen todellisesta, viranomaisen vahvistamasta kapasiteetista.</p>
+
+    <h3>Vastuunrajoitus</h3>
+    <p>Arvioidut ajat (ETA/ETD) voivat muuttua. Toteutuneet ajat (ATA/ATD) perustuvat tietolähteen ilmoituksiin, ja niissä voi olla viivettä tai virheitä. Tiedot voivat muuttua tai olla puutteellisia. Palvelu tarjotaan „sellaisenaan“ ilman takuita. Tekijä ei vastaa tietojen virheettömyydestä, ajantasaisuudesta tai saatavuudesta eikä niiden käytöstä aiheutuvista vahingoista, siltä osin kuin pakottava lainsäädäntö sen sallii. Tarkista matkustamiseen liittyvät ajat aina varustamolta.</p>
+
+    <h3>Tavaramerkit</h3>
+    <p>Alusten nimet ja mahdolliset varustamoihin viittaavat nimet ovat omistajiensa nimiä tai tavaramerkkejä. Niitä käytetään vain alusten tunnistamiseen.</p>
+
+    <h3>Tietosuoja</h3>
+    <ul>
+      <li>Sovellus ei käytä evästeitä, analytiikkaa eikä selaimen tallennustilaa, eikä se kerää käyttäjästä tietoja.</li>
+      <li>Selain hakee tiedot suoraan Fintrafficin palvelimelta. Tällöin Fintraffic käsittelee pyynnön lokitietoja, kuten käyttäjän IP-osoitteen, oman <a href="https://www.digitraffic.fi/en/privacy-policy" target="_blank" rel="noopener noreferrer">tietosuojaselosteensa</a> mukaisesti.</li>
+      <li>Ulkoisia fontteja tai muita kolmansien osapuolten resursseja ei ladata.</li>
+    </ul>
+    <p class="ver">Meriaikataulu v2.2</p>
+  </div>
+</dialog>
 
 <script>
 // ── Kapasiteettilista täyttöasteprosenttia varten ─────────────────────────────
 // Näytetään automaattisesti kaikki Suomeen tulevat matkustaja-alukset (FI-satamat).
 // Kapasiteetti tarvitaan vain täyttöasteen värikoodia varten.
+// HUOM: arvot ovat tekijän kokoamia arvioita, EIVÄT Digitraffic-dataa.
 const CAPACITY={
   "MYSTAR":2800,"MEGASTAR":2800,"FINLANDIA":2080,"VIKING GLORY":2800,
   "VIKING XPRS":2500,"VIKING GRACE":2800,"SILJA SYMPHONY":2852,
@@ -218,16 +324,15 @@ const CAPACITY={
   "SUPERFAST IX":550,"FINBO CARGO":366,"SAMPO":104,"ARKTIS":106,
 };
 
+const APP_VERSION='2.2';
 const WINDOW_H=12, REFRESH_MS=600_000;
+const DUE_MIN=15, FUTURE_TOL_MIN=5, MAX_EARLY_H=6;  // v2.2 validointirajat
 let refreshTimer=null, _nextArr=null, _nextDep=null;
 
 // Tallennetaan viimeisin renderöity data — käytetään välilehtivaihdossa
 let _lastArrRows=null, _lastDepRows=null, _lastArrNext=0, _lastDepNext=0;
 
 // ── Välilehtivaihto ───────────────────────────────────────────────────────────
-// Ongelma: paneeli oli display:none joten clientHeight=0 kun fetchData ajettiin.
-// Ratkaisu: tallennetaan data ja piirretään uudelleen requestAnimationFrame:lla
-// kun paneeli on jo näkyvissä ja sen mitat ovat oikein.
 function showTab(which){
   document.getElementById('panel-arr').classList.toggle('active', which==='arr');
   document.getElementById('panel-dep').classList.toggle('active', which==='dep');
@@ -243,20 +348,37 @@ function fmtDt(d){
   return`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
 
 function occ(pax,name){
-  const c=CAPACITY[name.toUpperCase()];
+  const c=CAPACITY[String(name||'').toUpperCase()];
   if(!c||!pax||pax<=0)return null;
-  const p=Math.min(pax/c,1);
+  const p=pax/c;  // v2.2: ei katkaista 100 %:iin — ylitys paljastaa virheellisen kapasiteettiarvon
+  if(p>1)return{color:'#ff8080',bg:'#3a0a0a',p,over:true};
   if(p>=.75)return{color:'#e05555',bg:'#2a1010',p};
   if(p>=.35)return{color:'#e0c040',bg:'#2a2010',p};
   return{color:'#4dd88a',bg:'#0f2a18',p}}
 
-function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
-function routeCell(from,to,isNext){
-  const fc=isNext?'#1a3a5c':'var(--light)';
-  const ac=isNext?'#2a5a8c':'var(--muted)';
-  const tc=isNext?'#0a5aaa':'var(--blue)';
-  return`<div class="cell cell-route"><span class="from" style="color:${fc}">${esc(from)}</span><span class="arrow" style="color:${ac}">→</span><span class="to" style="color:${tc}">${esc(to)}</span></div>`}
+// v2.1: aikasolu — toteutunut (ATA/ATD) ensisijaisesti, muuten arvio (ETA/ETD)
+function timeCell(r){
+  if(r.actual){
+    let dl='';
+    if(r.est){const m=Math.round((r.actual-r.est)/60000);
+      if(Math.abs(m)>=5)dl=`<span class="dl ${m>0?'late':'early'}">${m>0?'+':'−'}${Math.abs(m)} min</span>`}
+    const tt=r.est?` title="${r.kind==='arr'?'ETA':'ETD'} oli ${esc(fmtDt(r.est))}"`:'';
+    return`<div class="cell cell-time is-act"${tt}><span class="tv">${esc(fmtDt(r.actual))}</span><span class="tg act">${r.kind==='arr'?'ATA':'ATD'}</span>${dl}</div>`}
+  const lbl=r.kind==='arr'?'ETA':'ETD';
+  // v2.2: arvio ohitettu yli DUE_MIN min eikä toteumaa ilmoitettu
+  if(r.dt<new Date(Date.now()-DUE_MIN*60000))
+    return`<div class="cell cell-time is-due" title="Arvioitu aika on ohitettu, mutta toteutunutta aikaa ei ole ilmoitettu"><span class="tv">${esc(r.time)}</span><span class="tg due">${lbl}?</span></div>`;
+  return`<div class="cell cell-time"><span class="tv">${esc(r.time)}</span><span class="tg est">${lbl}</span></div>`}
+
+function routeCell(from,to){
+  if(from===to&&from!=='—')  // v2.2: edestakainen risteily (esim. Kemin jäänmurtajat)
+    return`<div class="cell cell-route" title="Edestakainen risteily samaan satamaan"><span class="to">${esc(to)}</span><span class="arrow">↻ risteily</span></div>`;
+  return`<div class="cell cell-route"><span class="from">${esc(from)}</span><span class="arrow">→</span><span class="to">${esc(to)}</span></div>`}
+
+// v2: sarakejärjestys palkki | Alus | Aika | Reitti | Laituri | Matkustajia
+const EMPTY_CELLS=`<div class="row-bar"></div><div class="cell empty">—</div><div class="cell cell-time empty">—</div><div class="cell empty">—</div><div class="cell cell-berth empty">—</div><div class="cell cell-pax empty">—</div>`;
 
 function renderRows(id,rows,nextIdx){
   const el=document.getElementById(id);
@@ -264,31 +386,29 @@ function renderRows(id,rows,nextIdx){
   const vis=Math.max(1,Math.floor(el.clientHeight/rowH));
   const n=rows.length;
 
-  // Jos dataa on vähemmän kuin näytettäviä rivejä, ei kierrätystä —
-  // näytetään data järjestyksessä ja loput tyhjinä riveinä
+  // Jos dataa on vähemmän kuin näytettäviä rivejä, ei kierrätystä
   const useScroll = n > 0 && !rows[0].empty && n >= vis;
   const offset = useScroll ? ((nextIdx-Math.floor(vis/2))%n+n)%n : 0;
-
-  const emptyRow=`<div class="row empty-row" style="height:${rowH}px"><div class="row-bar"></div><div class="cell empty">—</div><div class="cell empty">—</div><div class="cell ch-berth cell-berth empty">—</div><div class="cell ch-pax cell-pax empty">—</div><div class="cell cell-time empty">—</div></div>`;
+  const emptyRow=`<div class="row empty-row" style="height:${rowH}px">${EMPTY_CELLS}</div>`;
 
   let html='';
   for(let i=0;i<vis;i++){
-    // Jos ei kierrätetä ja indeksi ylittää datan, näytetään tyhjä rivi
     if(!useScroll && i>=n){ html+=emptyRow; continue; }
     const di=useScroll?(offset+i)%n:i;
-    const r=rows[di],isN=di===nextIdx,empty=r.empty;
+    const r=rows[di],isN=di===nextIdx;
+    if(r.empty){ html+=emptyRow; continue; }
     let cls='row';
-    if(empty)cls+=' empty-row';
-    else if(isN)cls+=' next';
-    else if(i%2)cls+=' alt';
-    if(empty){
-      html+=emptyRow;
-    }else{
-      const o=occ(r.rawPax||0,r.name);
-      const ps=o?`style="color:${o.color};background:${o.bg};padding:2px 6px 2px 5px;border-radius:4px;"`:'';
-      const pl=o?`${r.pax} <span style="font-size:.8em;opacity:.8">(${Math.round(o.p*100)}%)</span>`:esc(r.pax);
-      html+=`<div class="${cls}" style="height:${rowH}px"><div class="row-bar"></div><div class="cell cell-name">${esc(r.name)}</div>${routeCell(r.from,r.to,isN)}<div class="cell ch-berth cell-berth">${esc(r.berth)}</div><div class="cell ch-pax cell-pax" ${ps}>${pl}</div><div class="cell cell-time">${esc(r.time)}</div></div>`;
-    }
+    if(isN)cls+=' next'; else if(i%2)cls+=' alt';
+    const o=occ(r.rawPax||0,r.name);
+    const ps=o?`style="color:${o.color};background:${o.bg};padding:2px 6px 2px 5px;border-radius:4px;"`:'';
+    const pl=o?`${esc(r.pax)} <span style="font-size:.8em;opacity:.8">(${Math.round(o.p*100)}%)</span>${o.over?' <span class="ovr">⚠</span>':''}`:esc(r.pax);
+    const pt=o&&o.over?` title="Ilmoitettu matkustajamäärä ylittää sovelluksen kapasiteettiarvon (${CAPACITY[String(r.name).toUpperCase()]}). Kapasiteettiarvo on todennäköisesti virheellinen."`:'';
+    html+=`<div class="${cls}" style="height:${rowH}px"><div class="row-bar"></div>`
+      +`<div class="cell cell-name" title="${esc(r.name)}">${esc(r.name)}</div>`
+      +timeCell(r)
+      +routeCell(r.from,r.to)
+      +`<div class="cell cell-berth">${esc(r.berth)}</div>`
+      +`<div class="cell cell-pax" ${ps}${pt}>${pl}</div></div>`;
   }
   el.innerHTML=html}
 
@@ -297,13 +417,24 @@ function showError(msg){
     document.getElementById(id).innerHTML=`<div class="row" style="height:48px"><div class="row-bar"></div><div class="error-msg">${esc(msg)}</div></div>`});
   document.getElementById('timestamp').textContent=`Päivitys epäonnistui: ${fmtDt(new Date())}`}
 
+function toDate(v){if(!v)return null;const d=new Date(v);return isNaN(d)?null:d}
+function mkRow(kind,estRaw,actRaw,base,now){
+  const est=toDate(estRaw);let actual=toDate(actRaw);
+  // v2.2: toteuman järkevyystarkistus. Lähdedatassa on havaittu edellisen
+  // satamakäynnin ATA kopioituneena seuraavaan käyntiin (ATA vuorokautta ennen ETA:a).
+  if(actual&&(actual-now>FUTURE_TOL_MIN*60000||(est&&est-actual>MAX_EARLY_H*3600000)))actual=null;
+  const dt=actual||est; if(!dt)return null;
+  const dh=(dt-now)/3600000; if(dh<-WINDOW_H||dh>WINDOW_H)return null;
+  return{...base,kind,dt,est,actual,time:fmtDt(dt),
+    pax:base.rawPax>0?base.rawPax.toLocaleString('fi-FI'):'—'}}
+
 async function fetchData(){
   if(refreshTimer)clearTimeout(refreshTimer);
   const now=new Date();
   let data;
   try{
     const r=await fetch('https://meri.digitraffic.fi/api/port-call/v1/port-calls',
-      {headers:{'Digitraffic-User':'Meriaikataulu/1.0'}});
+      {headers:{'Digitraffic-User':`Meriaikataulu/${APP_VERSION}`},referrerPolicy:'no-referrer'});
     if(!r.ok){showError(`Palvelin palautti virheen (HTTP ${r.status}) — yritetään uudelleen 10 min kuluttua`);
       refreshTimer=setTimeout(fetchData,REFRESH_MS);return}
     data=await r.json();
@@ -314,7 +445,7 @@ async function fetchData(){
   const arr=[],dep=[];
   for(const pc of(data.portCalls||[])){
     try{
-      const d=(pc.portAreaDetails||[{}])[0];
+      const d=(pc.portAreaDetails||[{}])[0]||{};
       const areaCode=d.portAreaCode||'';
       if(!areaCode.startsWith('FI')&&!(pc.portToVisit||'').startsWith('FI'))continue;
       const vtype=pc.vesselTypeCode;
@@ -325,35 +456,32 @@ async function fetchData(){
       const imo=pc.imoInformation||[];
       const ia=imo.find(i=>i.imoGeneralDeclaration==='Arrival');
       const id2=imo.find(i=>i.imoGeneralDeclaration==='Departure');
+      // Huom: "numberOfPassangers" on rajapinnan oma (virheellinen) kirjoitusasu
       const rpa=(ia&&ia.numberOfPassangers>0)?ia.numberOfPassangers:0;
       const rpd=(id2&&id2.numberOfPassangers>0)?id2.numberOfPassangers:0;
-      if(d.eta){const dt=new Date(d.eta);const dh=(dt-now)/3600000;
-        if(dh>=-WINDOW_H&&dh<=WINDOW_H)
-          arr.push({dt,name:pc.vesselName,from:prev,to:ptv,berth,
-            pax:rpa>0?rpa.toLocaleString('fi-FI'):'—',rawPax:rpa,time:fmtDt(dt)})}
-      if(d.etd){const dt=new Date(d.etd);const dh=(dt-now)/3600000;
-        if(dh>=-WINDOW_H&&dh<=WINDOW_H)
-          dep.push({dt,name:pc.vesselName,from:ptv,to:next,berth,
-            pax:rpd>0?rpd.toLocaleString('fi-FI'):'—',rawPax:rpd,time:fmtDt(dt)})}
+      // v2.1: toteutunut aika (ata/atd) ensisijainen, arvio (eta/etd) varalla
+      const a=mkRow('arr',d.eta,d.ata,{name:pc.vesselName,from:prev,to:ptv,berth,rawPax:rpa},now);
+      if(a)arr.push(a);
+      const b=mkRow('dep',d.etd,d.atd,{name:pc.vesselName,from:ptv,to:next,berth,rawPax:rpd},now);
+      if(b)dep.push(b);
     }catch(_){continue}}
 
   arr.sort((a,b)=>a.dt-b.dt);dep.sort((a,b)=>a.dt-b.dt);
-  const ni=r=>r.findIndex(x=>x.dt>now);
   const pad=r=>r.length>0?r:Array(8).fill({name:'—',from:'—',to:'—',berth:'—',pax:'—',rawPax:0,time:'—',empty:true});
+  // v2 korjaus: jos kaikki ajat ovat menneet, korostetaan viimeinen (ei ensimmäistä)
+  // seuraava = ensimmäinen, jolla ei toteumaa ja aika ei ole mennyt
+  const nextIdx=r=>{if(!r.length)return 0;const i=r.findIndex(x=>!x.actual&&x.dt>now);return i<0?r.length-1:i};
   const ar=pad(arr),dr=pad(dep);
-  const an=arr.length?Math.max(0,ni(arr)):0, dn=dep.length?Math.max(0,ni(dep)):0;
-  const anF=an<0?ar.length-1:an, dnF=dn<0?dr.length-1:dn;
+  const anF=nextIdx(arr), dnF=nextIdx(dep);
 
-  // Tallennetaan viimeisin data välilehtivaihtoa varten
   _lastArrRows=ar; _lastDepRows=dr; _lastArrNext=anF; _lastDepNext=dnF;
 
   renderRows('rows-arr',ar,anF);
   renderRows('rows-dep',dr,dnF);
 
-  const ai=arr.findIndex(x=>x.dt>now),di=dep.findIndex(x=>x.dt>now);
-  _nextArr=ai>=0?arr[ai]:arr.length?arr[arr.length-1]:null;
-  _nextDep=di>=0?dep[di]:dep.length?dep[dep.length-1]:null;
-  document.getElementById('timestamp').textContent=`Päivitetty portnetistä: ${fmtDt(now)}`;
+  _nextArr=arr.length?arr[anF]:null;
+  _nextDep=dep.length?dep[dnF]:null;
+  document.getElementById('timestamp').textContent=`Päivitetty (Digitraffic): ${fmtDt(now)}`;
   refreshTimer=setTimeout(fetchData,REFRESH_MS)}
 
 function fmtCd(dt){
